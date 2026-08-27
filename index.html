@@ -17,6 +17,9 @@
 (function(){try{var u=JSON.parse(localStorage.getItem("math_ui")||"{}");if(u&&u.theme==="midnight")document.documentElement.setAttribute("data-theme","midnight");}catch(e){}})();
 </script>
 
+<!-- CAS Module -->
+<script src="cas.js"></script>
+
 <style>
 :root {
   --bg: #f4f6fb;
@@ -4338,7 +4341,10 @@ function checkAns(sid, pid, ansStr) {
   for (const l of sec.levels) {
     for (const p of l.probs) {
       if (p[0] === pid) {
-        const correct = matchAns(ansStr, p[3]);
+        // Use CAS-enhanced matching for algebraic equivalence
+        const correct = (window.CAS && window.CAS.matchWithCAS) 
+          ? window.CAS.matchWithCAS(ansStr, p[3])
+          : matchAns(ansStr, p[3]);
         checkStates[k] = correct ? "correct" : "wrong";
         if (correct) {
           const first = !sols[k];
@@ -4348,7 +4354,7 @@ function checkAns(sid, pid, ansStr) {
         }
         localStorage.setItem("mcheck", JSON.stringify(checkStates));
         syncSave();
-render();
+        render();
         return;
       }
     }
