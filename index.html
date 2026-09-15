@@ -4409,9 +4409,9 @@ function render() {
   let i = 0;
   while (i < SECTIONS.length) {
     const sec = SECTIONS[i];
-    if (sec.group !== lastGroup) {
+    if (sec.group === undefined || sec.group !== lastGroup) {
       if (lastGroup) side += '</div></div></div>';
-      const gname = sec.group;
+      const gname = sec.group || 'Uncategorized';
       const collapsed = isGroupCollapsed(gname);
       let gd = 0, gt = 0;
       SECTIONS.forEach(sx => {
