@@ -74,7 +74,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
   font-family: var(--font);
-  background: radial-gradient(900px 500px at 85% -5%, #eef0ff, transparent 70%), var(--bg); /* fallback */
+  background: radial-gradient(900px 500px at 85% -5%, #eef0ff, transparent 70%), var(--bg); /* fallback for older browsers */
   background: radial-gradient(900px 500px at 85% -5%, color-mix(in srgb, var(--blue) 10%, transparent), transparent 70%), var(--bg);
   background-attachment: fixed;
   color: var(--text);
@@ -1069,7 +1069,6 @@ const SECTIONS = [
   {"id": "nt", "title": "Number Theory", "sub": "All Number Theory practice sets", "type": "hub", "group": "NT Hub", "hub": ["nt1-practice","nt2-practice","nt3-practice","nt4-practice","nt5-practice","nt6-practice","nt7-practice","nt8-practice","order-practice","aime-nt","number-theory-level-1","number-theory-level-2","number-theory-level-3","number-theory-level-4","number-theory-level-5"]},
   {"id": "comb", "title": "Combinatorics", "sub": "All Combinatorics practice sets", "type": "hub", "group": "Comb Hub", "hub": ["comb1-practice","comb2-practice","comb3-practice","comb4-practice","comb5-practice","comb6-practice","counting-and-probability-level-1","counting-and-probability-level-2","counting-and-probability-level-3","counting-and-probability-level-4","counting-and-probability-level-5"]}
 
-,
   {
     id: "roadmap",
     title: "USAJMO Roadmap",
