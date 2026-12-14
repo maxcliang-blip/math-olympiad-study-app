@@ -57,8 +57,57 @@
 <div class="nav-overlay" onclick="toggleNav()"></div>
 <button class="theme-btn mobile-theme" onclick="toggleTheme()" title="Toggle theme" aria-label="Toggle theme">&#127769;</button>
 
-<script src="data.js"></script>
+<script src="data-home.js"></script>
+<script src="data-algebra.js"></script>
+<script src="data-geometry.js"></script>
+<script src="data-number-theory.js"></script>
+<script src="data-combinatorics.js"></script>
+<script src="data-probability.js"></script>
+<script src="data-roadmap.js"></script>
+<script src="data-loader.js"></script>
 <script src="app.js"></script>
 </script>
+<div id="auth-modal" style="display:none;position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.5);align-items:center;justify-content:center;">
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;width:92%;max-width:420px;box-shadow:0 12px 40px rgba(0,0,0,.3);color:var(--text);">
+    <h3 style="margin-top:0">Sign in</h3>
+    <div style="margin-bottom:12px">
+      <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px;">Username</label>
+      <input type="text" id="login-user" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text)" placeholder="Username">
+    </div>
+    <div style="margin-bottom:12px">
+      <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px;">Password</label>
+      <input type="password" id="login-pass" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text)" placeholder="Password">
+    </div>
+    <div style="margin-bottom:12px;color:var(--red);font-size:12px;" id="login-err"></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-primary" onclick="doLogin()" style="flex:1">Sign in</button>
+      <button class="btn" onclick="showRegister()">Create account</button>
+    </div>
+  </div>
+</div>
+
+<div id="auth-modal-register" style="display:none;position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.5);align-items:center;justify-content:center;">
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;width:92%;max-width:420px;box-shadow:0 12px 40px rgba(0,0,0,.3);color:var(--text);">
+    <h3 style="margin-top:0">Create account</h3>
+    <div style="margin-bottom:12px">
+      <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px;">Username</label>
+      <input type="text" id="reg-user" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text)" placeholder="Username">
+    </div>
+    <div style="margin-bottom:12px">
+      <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px;">Password</label>
+      <input type="password" id="reg-pass" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text)" placeholder="Password">
+    </div>
+    <div style="margin-bottom:12px">
+      <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px;">Confirm password</label>
+      <input type="password" id="reg-pass2" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text)" placeholder="Confirm password">
+    </div>
+    <div style="margin-bottom:12px;color:var(--red);font-size:12px;" id="reg-err"></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-primary" onclick="doRegister()" style="flex:1">Create account</button>
+      <button class="btn" onclick="showLogin()">Back to login</button>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>
