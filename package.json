@@ -1,9 +1,20 @@
 {
   "name": "math-olympiad-study-app",
   "private": true,
+  "type": "module",
   "dependencies": {
     "@upstash/redis": "^1.38.0",
     "@vercel/kv": "^3.0.0",
     "bcryptjs": "^3.0.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0"
+  },
+  "scripts": {
+    "test": "node --experimental-sqlite --test 'test/*.js'",
+    "lint": "eslint backend/ test/",
+    "lint:fix": "eslint --fix backend/ test/",
+    "check": "node --check backend/server.js && node --check frontend/app.js && node --check frontend/data/*.js"
   }
 }

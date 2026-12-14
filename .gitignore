@@ -5,3 +5,6 @@ __pycache__/
 progress.json
 users.json
 progress_*.json
+app.db
+app.db-shm
+app.db-wal

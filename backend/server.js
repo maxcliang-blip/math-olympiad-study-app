@@ -1,67 +1,32 @@
-const http = require('http');
-const fs = require('fs');
-const path = require('path');
-const { execSync } = require('child_process');
-const bcrypt = require('bcryptjs');
+/**
+ * AMC10 Tooly — Node HTTP server.
+ *
+ * Serves the frontend SPA and provides auth/progress/Lean verification APIs.
+ * Core business logic lives in backend/lib/ (shared with Vercel API functions).
+ */
+
+import http from 'http';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { execSync } from 'child_process';
+import {
+  register,
+  login,
+  logout,
+  getAuthToken,
+  getCurrentUser,
+  requireAuth,
+  isRateLimited,
+} from './lib/auth.js';
+import { loadProgress, saveProgress } from './lib/progress.js';
+import { closeDb } from './lib/db.js';
 
 const PORT = 8081;
-const BASE_DIR = path.join(__dirname, '..'); // repo root
-const DATA_FILE = path.join(BASE_DIR, 'progress.json');
-const USERS_FILE = path.join(BASE_DIR, 'users.json');
+const BASE_DIR = path.dirname(fileURLToPath(import.meta.url)) + '/..'; // repo root
 const LEAN_PROJECT = '/home/opc/lean-project/olympiad';
 const LEAN_BIN = '/home/opc/.elan/bin/lean';
 const LAKE_BIN = '/home/opc/.elan/bin/lake';
-
-const SESSION_SECRET = 'amc10tooly-secret-change-me';
-const sessions = {}; // token -> { username, expiresAt }
-
-function ensureUsersFile() {
-  if (!fs.existsSync(USERS_FILE)) {
-    fs.writeFileSync(USERS_FILE, JSON.stringify({ users: {} }, null, 2));
-  }
-}
-
-function readUsers() {
-  ensureUsersFile();
-  return JSON.parse(fs.readFileSync(USERS_FILE, 'utf8'));
-}
-
-function writeUsers(users) {
-  fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2));
-}
-
-function generateToken() {
-  return Math.random().toString(36).substring(2) + Date.now().toString(36);
-}
-
-function getAuthToken(req) {
-  const auth = req.headers['authorization'];
-  if (auth && auth.startsWith('Bearer ')) {
-    return auth.slice(7);
-  }
-  return null;
-}
-
-function getCurrentUser(req) {
-  const token = getAuthToken(req);
-  if (!token || !sessions[token]) return null;
-  const session = sessions[token];
-  if (Date.now() > session.expiresAt) {
-    delete sessions[token];
-    return null;
-  }
-  return session.username;
-}
-
-function requireAuth(req, res) {
-  const user = getCurrentUser(req);
-  if (!user) {
-    res.writeHead(401, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ error: 'Authentication required' }));
-    return null;
-  }
-  return user;
-}
 
 const MIME = {
   '.html': 'text/html',
@@ -74,6 +39,25 @@ const MIME = {
   '.svg': 'image/svg+xml',
 };
 
+function sendJson(res, status, body) {
+  res.writeHead(status, {
+    'Content-Type': 'application/json',
+    'Access-Control-Allow-Origin': '*',
+  });
+  res.end(JSON.stringify(body));
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    req.on('data', (chunk) => {
+      body += chunk;
+    });
+    req.on('end', () => resolve(body));
+    req.on('error', reject);
+  });
+}
+
 function serveFile(res, filePath) {
   const ext = path.extname(filePath);
   fs.readFile(filePath, (err, data) => {
@@ -82,12 +66,15 @@ function serveFile(res, filePath) {
       res.end('Not found');
       return;
     }
-    res.writeHead(200, { 'Content-Type': MIME[ext] || 'text/plain' });
+    res.writeHead(200, {
+      'Content-Type': MIME[ext] || 'text/plain',
+      'Access-Control-Allow-Origin': '*',
+    });
     res.end(data);
   });
 }
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -98,239 +85,229 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  const ip = req.socket.remoteAddress || 'unknown';
+
   // ===== Auth routes =====
   if (req.method === 'POST' && req.url === '/api/register') {
-    let body = '';
-    req.on('data', chunk => body += chunk);
-    req.on('end', () => {
-      try {
-        const { username, password } = JSON.parse(body || '{}');
-        if (!username || !password) {
-          res.writeHead(400, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ error: 'Username and password required' }));
-          return;
-        }
-        const users = readUsers();
-        if (users.users[username]) {
-          res.writeHead(409, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ error: 'Username already taken' }));
-          return;
-        }
-        const hashed = bcrypt.hashSync(password, 10);
-        users.users[username] = { password: hashed, createdAt: Date.now() };
-        writeUsers(users);
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ ok: true, username }));
-      } catch (e) {
-        res.writeHead(500, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: e.message || 'Register failed' }));
+    if (isRateLimited(ip)) {
+      return sendJson(res, 429, { error: 'Too many requests. Try again later.' });
+    }
+    try {
+      const body = JSON.parse(await readBody(req) || '{}');
+      const result = await register(body.username, body.password);
+      if (result.error) {
+        return sendJson(res, result.status || 500, { error: result.error });
       }
-    });
-    return;
+      return sendJson(res, 200, { ok: true, username: result.username });
+    } catch (e) {
+      return sendJson(res, 500, { error: e.message || 'Register failed' });
+    }
   }
 
   if (req.method === 'POST' && req.url === '/api/login') {
-    let body = '';
-    req.on('data', chunk => body += chunk);
-    req.on('end', () => {
-      try {
-        const { username, password } = JSON.parse(body || '{}');
-        if (!username || !password) {
-          res.writeHead(400, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ error: 'Username and password required' }));
-          return;
-        }
-        const users = readUsers();
-        const user = users.users[username];
-        if (!user || !bcrypt.compareSync(password, user.password)) {
-          res.writeHead(401, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ error: 'Invalid username or password' }));
-          return;
-        }
-        const token = generateToken();
-        sessions[token] = { username, expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000 }; // 7 days
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ ok: true, username, token }));
-      } catch (e) {
-        res.writeHead(500, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: e.message || 'Login failed' }));
+    if (isRateLimited(ip)) {
+      return sendJson(res, 429, { error: 'Too many requests. Try again later.' });
+    }
+    try {
+      const body = JSON.parse(await readBody(req) || '{}');
+      const result = await login(body.username, body.password);
+      if (result.error) {
+        return sendJson(res, result.status || 500, { error: result.error });
       }
-    });
-    return;
+      return sendJson(res, 200, {
+        ok: true,
+        username: result.username,
+        token: result.token,
+      });
+    } catch (e) {
+      return sendJson(res, 500, { error: e.message || 'Login failed' });
+    }
   }
 
   if (req.method === 'POST' && req.url === '/api/logout') {
-    let body = '';
-    req.on('data', chunk => body += chunk);
-    req.on('end', () => {
-      try {
-        const { token } = JSON.parse(body || '{}');
-        if (token && sessions[token]) delete sessions[token];
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ ok: true }));
-      } catch (e) {
-        res.writeHead(500, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: e.message || 'Logout failed' }));
-      }
-    });
-    return;
+    try {
+      const body = JSON.parse(await readBody(req) || '{}');
+      logout(body.token);
+      return sendJson(res, 200, { ok: true });
+    } catch (e) {
+      return sendJson(res, 500, { error: e.message || 'Logout failed' });
+    }
   }
 
   if (req.method === 'GET' && req.url === '/api/session') {
-    const user = getCurrentUser(req);
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ authenticated: !!user, username: user || null }));
-    return;
+    const token = getAuthToken(req);
+    const user = getCurrentUser(token);
+    return sendJson(res, 200, {
+      authenticated: !!user,
+      username: user ? user.username : null,
+    });
   }
 
   // ===== Progress routes (auth required) =====
   if (req.method === 'GET' && req.url === '/api/load') {
-    const user = requireAuth(req, res);
-    if (!user) return;
-    const userDataFile = path.join(BASE_DIR, 'progress_' + user + '.json');
-    fs.readFile(userDataFile, 'utf8', (err, data) => {
-      if (err) {
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ sols: {}, checkStates: {} }));
-        return;
-      }
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(data);
-    });
-    return;
+    const token = getAuthToken(req);
+    const user = requireAuth(token);
+    if (!user) {
+      return sendJson(res, 401, { error: 'Authentication required' });
+    }
+    try {
+      const data = loadProgress(user.username);
+      return sendJson(res, 200, data);
+    } catch (e) {
+      return sendJson(res, 500, { error: e.message || 'Load failed' });
+    }
   }
 
   if (req.method === 'POST' && req.url === '/api/save') {
-    const user = requireAuth(req, res);
-    if (!user) return;
-    let body = '';
-    req.on('data', chunk => body += chunk);
-    req.on('end', () => {
-      const userDataFile = path.join(BASE_DIR, 'progress_' + user + '.json');
-      fs.writeFile(userDataFile, body, 'utf8', (err) => {
-        if (err) {
-          res.writeHead(500, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ error: 'Error saving' }));
-          return;
-        }
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ ok: true }));
-      });
-    });
-    return;
+    const token = getAuthToken(req);
+    const user = requireAuth(token);
+    if (!user) {
+      return sendJson(res, 401, { error: 'Authentication required' });
+    }
+    try {
+      const body = JSON.parse(await readBody(req) || '{}');
+      const result = saveProgress(user.username, body);
+      return sendJson(res, 200, result);
+    } catch (e) {
+      return sendJson(res, 500, { error: e.message || 'Save failed' });
+    }
   }
 
-  // ===== Lean proof verification =====
+  // ===== Lean proof verification (auth required, rate limited) =====
   if (req.method === 'POST' && req.url === '/api/verify-proof') {
-    let body = '';
-    req.on('data', chunk => body += chunk);
-    req.on('end', () => {
+    if (isRateLimited(ip)) {
+      return sendJson(res, 429, { error: 'Too many requests. Try again later.' });
+    }
+    const token = getAuthToken(req);
+    const user = requireAuth(token);
+    if (!user) {
+      return sendJson(res, 401, { error: 'Authentication required' });
+    }
+
+    try {
+      const body = JSON.parse(await readBody(req) || '{}');
+      const { proof } = body;
+      if (!proof || typeof proof !== 'string') {
+        return sendJson(res, 400, {
+          success: false,
+          error: 'No proof provided',
+        });
+      }
+
+      const tempFileName = `UserProof_${Date.now()}.lean`;
+      const tempFileAbs = path.join(LEAN_PROJECT, tempFileName);
+      const fullProof = 'import Olympiad\n\n' + proof;
+      fs.writeFileSync(tempFileAbs, fullProof, 'utf8');
+
+      const env = {
+        ...process.env,
+        PATH: process.env.PATH + ':/home/opc/.elan/bin',
+      };
+
       try {
-        const { proof } = JSON.parse(body || '{}');
-        if (!proof || typeof proof !== 'string') {
-          res.writeHead(400, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ success: false, error: 'No proof provided' }));
-          return;
+        const result = execSync(LAKE_BIN + ' lean ' + tempFileName, {
+          cwd: LEAN_PROJECT,
+          env,
+          encoding: 'utf8',
+          timeout: 60000,
+          maxBuffer: 10 * 1024 * 1024,
+        });
+        return sendJson(res, 200, {
+          success: true,
+          errors: [],
+          output: result || 'Proof compiles cleanly.',
+          hasSorries: /sorry/i.test(result || ''),
+        });
+      } catch (e) {
+        const stderr = e.stderr || '';
+        const stdout = e.stdout || '';
+        const allOutput = stdout + '\n' + stderr;
+
+        const errorRegex =
+          /([^\n]+\.lean):(\d+):(\d+):\s*(error|warning):\s*([^\n]*)/gi;
+        const errors = [];
+        let match;
+        while ((match = errorRegex.exec(allOutput)) !== null) {
+          errors.push({
+            file: match[1].replace(/^Olympiad\//, ''),
+            line: parseInt(match[2], 10),
+            col: parseInt(match[3], 10),
+            severity: match[4],
+            message: match[5].trim(),
+          });
         }
 
-        // Write the Lean code to a file inside the Olympiad project so
-        // `lake lean` can find it with proper include paths (prelude, mathlib, etc.)
-        const tempFileName = 'UserProof_' + Date.now() + '.lean';
-        const tempFilePath = 'Olympiad/' + tempFileName; // relative to project root
-        const tempFileAbs = path.join(LEAN_PROJECT, tempFilePath);
-        // Prepend import Olympiad so students can use custom lemmas from Olympiad.Helpers
-        const fullProof = 'import Olympiad\n\n' + proof;
-        fs.writeFileSync(tempFileAbs, fullProof, 'utf8');
-
-        const env = { ...process.env, PATH: process.env.PATH + ':/home/opc/.elan/bin' };
-        let result;
-        try {
-          // `lake lean <file>` elaborates a Lean file in Lake's context,
-          // which sets up the correct include paths automatically.
-          result = execSync(LAKE_BIN + ' lean ' + tempFilePath, {
-            cwd: LEAN_PROJECT,
-            env,
-            encoding: 'utf8',
-            timeout: 60000,
-            maxBuffer: 10 * 1024 * 1024,
-          });
-          // Lake lean exited 0 = compiled without errors
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({
-            success: true,
-            errors: [],
-            output: result || 'Proof compiles cleanly.',
-            hasSorries: /sorry/i.test(result || ''),
-          }));
-        } catch (e) {
-          // Lake lean exited non-zero = type-checking errors
-          const stderr = e.stderr || '';
-          const stdout = e.stdout || '';
-          const allOutput = stdout + '\n' + stderr;
-
-          // Parse Lean error lines: file.lean:line:col: error: message
-          const errorRegex = /([^\n]+\.lean):(\d+):(\d+):\s*(error|warning):\s*([^\n]*)/gi;
-          const errors = [];
-          let match;
-          while ((match = errorRegex.exec(allOutput)) !== null) {
+        const lines = allOutput.split('\n');
+        for (const line of lines) {
+          if (
+            (line.includes('error') || line.includes('Error')) &&
+            !errors.some((ev) => ev.message === line.trim())
+          ) {
             errors.push({
-              file: match[1].replace(/^Olympiad\//, ''),
-              line: parseInt(match[2], 10),
-              col: parseInt(match[3], 10),
-              severity: match[4],
-              message: match[5].trim(),
+              file: tempFileName,
+              line: 0,
+              col: 0,
+              severity: 'error',
+              message: line.trim(),
             });
           }
-
-          // Also catch bare error lines without file:line:col
-          const lines = allOutput.split('\n');
-          for (const line of lines) {
-            if ((line.includes('error') || line.includes('Error')) && !errors.some(e => e.message === line.trim())) {
-              errors.push({ file: tempFilePath, line: 0, col: 0, severity: 'error', message: line.trim() });
-            }
-          }
-
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({
-            success: errors.length === 0,
-            errors: errors.slice(0, 20),
-            output: allOutput,
-            hasSorries: /sorry/i.test(allOutput),
-          }));
-        } finally {
-          // Clean up temp file
-          try { fs.unlinkSync(tempFileAbs); } catch (e) {}
-          // Also remove any .olean file that may have been generated
-          try { fs.unlinkSync(tempFileAbs.replace('.lean', '.olean')); } catch (e) {}
         }
-      } catch (e) {
-        res.writeHead(500, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: false, error: e.message || 'Verification failed' }));
+
+        return sendJson(res, 200, {
+          success: errors.length === 0,
+          errors: errors.slice(0, 20),
+          output: allOutput,
+          hasSorries: /sorry/i.test(allOutput),
+        });
+      } finally {
+        try {
+          fs.unlinkSync(tempFileAbs);
+        } catch {
+          // ignore cleanup errors
+        }
+        try {
+          fs.unlinkSync(tempFileAbs.replace('.lean', '.olean'));
+        } catch {
+          // ignore cleanup errors
+        }
       }
-    });
-    return;
+    } catch (e) {
+      return sendJson(res, 500, { success: false, error: e.message || 'Verification failed' });
+    }
   }
 
   // ===== Lean status endpoint =====
   if (req.method === 'GET' && req.url === '/api/lean-status') {
-    const env = { ...process.env, PATH: process.env.PATH + ':/home/opc/.elan/bin' };
+    const env = {
+      ...process.env,
+      PATH: process.env.PATH + ':/home/opc/.elan/bin',
+    };
     try {
-      const leanVer = execSync(LEAN_BIN + ' --version', { env, encoding: 'utf8', timeout: 10000 }).trim();
-      const lakeVer = execSync(LAKE_BIN + ' --version', { env, encoding: 'utf8', timeout: 10000 }).trim();
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({
+      const leanVer = execSync(LEAN_BIN + ' --version', {
+        env,
+        encoding: 'utf8',
+        timeout: 10000,
+      }).trim();
+      const lakeVer = execSync(LAKE_BIN + ' --version', {
+        env,
+        encoding: 'utf8',
+        timeout: 10000,
+      }).trim();
+      return sendJson(res, 200, {
         available: true,
         lean: leanVer,
         lake: lakeVer,
         project: LEAN_PROJECT,
-      }));
+      });
     } catch (e) {
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ available: false, error: e.message || 'Lean not available' }));
+      return sendJson(res, 200, {
+        available: false,
+        error: e.message || 'Lean not available',
+      });
     }
-    return;
   }
 
+  // ===== Static file serving =====
   let filePath = new URL(req.url, 'http://x').pathname;
   if (filePath === '/') filePath = '/index.html';
   const resolved = path.normalize(path.join(BASE_DIR, 'frontend', filePath));
@@ -348,6 +325,20 @@ const server = http.createServer((req, res) => {
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
   }
   serveFile(res, resolved);
+});
+
+// Graceful shutdown
+process.on('SIGTERM', () => {
+  server.close(() => {
+    closeDb();
+    process.exit(0);
+  });
+});
+process.on('SIGINT', () => {
+  server.close(() => {
+    closeDb();
+    process.exit(0);
+  });
 });
 
 server.listen(PORT, '0.0.0.0', () => {

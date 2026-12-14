@@ -9,6 +9,15 @@ set -euo pipefail
 REPO_DIR="/home/opc/amc10tooly"
 cd "$REPO_DIR"
 
+echo "Running lint..."
+npm run lint
+
+echo "Running tests..."
+npm test
+
+echo "Running syntax checks..."
+npm run check
+
 if ! git diff --quiet || ! git diff --cached --quiet; then
     msg="${1:-auto deploy $(date '+%Y-%m-%d %H:%M')}"
     git add -A

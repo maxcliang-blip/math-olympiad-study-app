@@ -1,9 +1,13 @@
-import { Redis } from '@upstash/redis';
+/**
+ * Vercel serverless function: GET /api/load
+ *
+ * Uses shared lib modules (SQLite-backed) to stay in sync with the Node server.
+ * Note: On Vercel, SQLite requires a persistent storage volume. Set DB_PATH
+ * environment variable to point to a writable location.
+ */
 
-const redis = new Redis({
-  url: process.env.KV_REST_API_URL,
-  token: process.env.KV_REST_API_TOKEN,
-});
+import { getAuthToken, requireAuth } from '../lib/auth.js';
+import { loadProgress } from '../lib/progress.js';
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -14,9 +18,18 @@ export default async function handler(req, res) {
     return res.status(204).end();
   }
 
+  if (req.method !== 'GET') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
   try {
-    const data = await redis.get('progress');
-    return res.status(200).json(data || { sols: {}, checkStates: {}, userSolutions: {}, mot: null });
+    const token = getAuthToken(req);
+    const user = requireAuth(token);
+    if (!user) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    const data = loadProgress(user.username);
+    return res.status(200).json(data);
   } catch (err) {
     console.error('Load error:', err);
     return res.status(500).json({ error: 'Failed to load' });

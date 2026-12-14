@@ -1,9 +1,13 @@
-import { Redis } from '@upstash/redis';
+/**
+ * Vercel serverless function: POST /api/save
+ *
+ * Uses shared lib modules (SQLite-backed) to stay in sync with the Node server.
+ * Note: On Vercel, SQLite requires a persistent storage volume. Set DB_PATH
+ * environment variable to point to a writable location.
+ */
 
-const redis = new Redis({
-  url: process.env.KV_REST_API_URL,
-  token: process.env.KV_REST_API_TOKEN,
-});
+import { getAuthToken, requireAuth } from '../lib/auth.js';
+import { saveProgress } from '../lib/progress.js';
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -19,9 +23,20 @@ export default async function handler(req, res) {
   }
 
   try {
+    const token = getAuthToken(req);
+    const user = requireAuth(token);
+    if (!user) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+
     const { sols, checkStates, userSolutions, mot } = req.body;
-    await redis.set('progress', { sols, checkStates, userSolutions, mot });
-    return res.status(200).json({ ok: true });
+    const result = saveProgress(user.username, {
+      sols,
+      checkStates,
+      userSolutions,
+      mot,
+    });
+    return res.status(200).json(result);
   } catch (err) {
     console.error('Save error:', err);
     return res.status(500).json({ error: 'Failed to save' });
