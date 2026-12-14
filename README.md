@@ -36,12 +36,10 @@ frontend/         Web assets served by the server
   lessons/        Lesson markdown + LaTeX source (Inequalities/, Symmetric Polynomials/)
 backend/          Node HTTP server
   server.js       Single-file server (port 8081); BASE_DIR = repo root
-  lib/            Shared business logic (Node server + Vercel API)
+  lib/            Shared business logic
     db.js         SQLite database (node:sqlite, zero dependency)
     auth.js       Auth + rate limiting + token TTL
     progress.js   Load/save user progress
-  api/            Vercel serverless functions (load.js, save.js)
-  vercel.json
 data/             Source JSON data (aops_*.json) for import scripts
 scripts/          Python scrape/import scripts
 deploy/           deploy.sh (lint + test + check + deploy)

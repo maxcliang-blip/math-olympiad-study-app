@@ -1,6 +1,5 @@
 .playwright-mcp/
 node_modules/
-.vercel/
 __pycache__/
 progress.json
 users.json

@@ -22,12 +22,10 @@
   - `lessons/` — lesson markdown + LaTeX source (`Inequalities/`, `Symmetric Polynomials/`)
 - `backend/` — Node HTTP server
   - `server.js` — single-file HTTP server (port 8081); serves `frontend/` as web root; `BASE_DIR` points to repo root
-  - `lib/` — shared business logic (used by both Node server and Vercel API)
+  - `lib/` — shared business logic (db.js, auth.js, progress.js)
     - `db.js` — SQLite database (`node:sqlite`, zero dependency), users + progress tables
     - `auth.js` — auth (register/login/logout/session), rate limiting, token TTL (7 days)
     - `progress.js` — load/save user progress
-  - `api/` — Vercel serverless functions (`load.js`, `save.js`) using shared lib
-  - `vercel.json` — Vercel config
 - `data/` — source JSON data (`aops_*.json`) used by import scripts
 - `scripts/` — Python scrape/import scripts
 - `deploy/` — `deploy.sh` (lint + test + check + git commit/push + PM2 restart)
