@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Import MATH dataset (hendrycks/competition_math) into amc10tooly format.
-Outputs new SECTIONS entries that can be inserted into index.html.
+Outputs new SECTIONS entries that can be inserted into frontend/index.html.
 """
 import json
 import pandas as pd
@@ -71,7 +71,7 @@ for _, row in df.iterrows():
     ])
 
 # Output as JavaScript
-print("\n// Generated sections for index.html")
+print("\n// Generated sections for frontend/index.html")
 for key in sorted(sections.keys()):
     sec = sections[key]
     sec["levels"][0]["probs"] = sec["levels"][0]["probs"][:50]  # Cap at 50 per section

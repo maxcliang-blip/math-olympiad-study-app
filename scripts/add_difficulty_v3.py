@@ -65,7 +65,7 @@ def get_difficulty(level_name):
         return 2
 
 def main():
-    html = open('index.html', encoding='utf-8').read()
+    html = open('frontend/index.html', encoding='utf-8').read()
     
     # Extract the SECTIONS array content
     arr_start = html.index('const SECTIONS = [')
@@ -222,7 +222,7 @@ def main():
         
         print(f'Updated {sid} - topic={topic}')
     
-    open('index.html', 'w', encoding='utf-8').write(html)
+    open('frontend/index.html', 'w', encoding='utf-8').write(html)
     print('Done!')
 
 if __name__ == '__main__':

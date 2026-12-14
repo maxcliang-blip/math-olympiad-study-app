@@ -5,8 +5,9 @@ const { execSync } = require('child_process');
 const bcrypt = require('bcryptjs');
 
 const PORT = 8081;
-const DATA_FILE = path.join(__dirname, 'progress.json');
-const USERS_FILE = path.join(__dirname, 'users.json');
+const BASE_DIR = path.join(__dirname, '..'); // repo root
+const DATA_FILE = path.join(BASE_DIR, 'progress.json');
+const USERS_FILE = path.join(BASE_DIR, 'users.json');
 const LEAN_PROJECT = '/home/opc/lean-project/olympiad';
 const LEAN_BIN = '/home/opc/.elan/bin/lean';
 const LAKE_BIN = '/home/opc/.elan/bin/lake';
@@ -186,7 +187,7 @@ const server = http.createServer((req, res) => {
   if (req.method === 'GET' && req.url === '/api/load') {
     const user = requireAuth(req, res);
     if (!user) return;
-    const userDataFile = path.join(__dirname, 'progress_' + user + '.json');
+    const userDataFile = path.join(BASE_DIR, 'progress_' + user + '.json');
     fs.readFile(userDataFile, 'utf8', (err, data) => {
       if (err) {
         res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -205,7 +206,7 @@ const server = http.createServer((req, res) => {
     let body = '';
     req.on('data', chunk => body += chunk);
     req.on('end', () => {
-      const userDataFile = path.join(__dirname, 'progress_' + user + '.json');
+      const userDataFile = path.join(BASE_DIR, 'progress_' + user + '.json');
       fs.writeFile(userDataFile, body, 'utf8', (err) => {
         if (err) {
           res.writeHead(500, { 'Content-Type': 'application/json' });
@@ -332,8 +333,8 @@ const server = http.createServer((req, res) => {
 
   let filePath = new URL(req.url, 'http://x').pathname;
   if (filePath === '/') filePath = '/index.html';
-  const resolved = path.normalize(path.join(__dirname, filePath));
-  if (!resolved.startsWith(path.join(__dirname, path.sep))) {
+  const resolved = path.normalize(path.join(BASE_DIR, 'frontend', filePath));
+  if (!resolved.startsWith(path.join(BASE_DIR, 'frontend', path.sep))) {
     res.writeHead(403);
     res.end('Forbidden');
     return;

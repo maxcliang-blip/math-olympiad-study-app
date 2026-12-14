@@ -17,12 +17,12 @@ if [ -f aops_all.json ]; then
     # Import the data
     python3 import_aops.py aops_all.json
     
-    # Check if index.html changed
-    if git diff --quiet index.html; then
+    # Check if frontend/index.html changed
+    if git diff --quiet frontend/index.html; then
         echo "$(date): No changes to deploy"
     else
         echo "$(date): Changes detected, deploying..."
-        git add index.html aops_all.json
+        git add frontend/index.html aops_all.json
         git commit -m "Auto-update: AoPS AIME answers $(date +%Y-%m-%d)"
         git push
         ./deploy.sh "Auto-update AoPS AIME answers"

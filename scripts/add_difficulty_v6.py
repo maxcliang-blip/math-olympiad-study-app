@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Add difficulty ratings to old-format practice sections.
-Direct position-based modification.
+Build complete replacement for each section, then apply once.
 """
 import re
 
@@ -47,7 +47,6 @@ TOPIC_MAP = {
     'comb4-lesson': 'Combinatorics', 'comb4-practice': 'Combinatorics',
     'comb5-lesson': 'Combinatorics', 'comb5-practice': 'Combinatorics',
     'comb6-lesson': 'Combinatorics', 'comb6-practice': 'Combinatorics',
-    'comp': 'Mixed',
 }
 
 def get_difficulty(level_name):
@@ -76,7 +75,7 @@ def find_matching_bracket(text, start, open_char='[', close_char=']'):
 def parse_problems(probs_text):
     """Parse problems array into list of problem strings"""
     problems = []
-    i = 0
+    i = 1  # Skip opening [
     while i < len(probs_text):
         if probs_text[i] == '[':
             end = find_matching_bracket(probs_text, i)
@@ -90,7 +89,6 @@ def parse_problems(probs_text):
     return problems
 
 def count_elements(prob):
-    """Count comma-separated elements in a problem, ignoring commas in strings"""
     count = 0
     in_string = False
     escape = False
@@ -105,17 +103,13 @@ def count_elements(prob):
             count += 1
     return count + 1
 
-def fix_problem(prob, sid, topic):
-    """Add difficulty and topic to a problem array"""
+def fix_problem(prob, sid, topic, level_name):
     prob = prob.strip()
     if not prob.startswith('[') or not prob.endswith(']'):
         return prob
-    
     elements = count_elements(prob)
-    difficulty = get_difficulty_from_sid(sid)
-    
+    difficulty = get_difficulty(level_name)
     if elements >= 6:
-        # Has source, add difficulty and topic
         if elements == 7:
             return prob[:-1] + f', {difficulty}, "{topic}"]'
         else:
@@ -124,16 +118,64 @@ def fix_problem(prob, sid, topic):
         return prob[:-1] + f', [], "{sid}", {difficulty}, "{topic}"]'
     return prob
 
-def get_difficulty_from_sid(sid):
-    if any(kw in sid for kw in ['aime', 'challenge', 'hard', 'advanced']):
-        return 3
-    elif any(kw in sid for kw in ['basic', 'intro', 'level-1', 'level 1', 'easy']):
-        return 1
-    else:
-        return 2
+def process_levels_text(levels_text, sid, topic):
+    """Process all levels in the levels array"""
+    # Find all level objects with their positions
+    levels = []
+    i = 0
+    while i < len(levels_text):
+        if levels_text[i] == '{':
+            end = find_matching_bracket(levels_text, i, '{', '}')
+            if end > 0:
+                level_obj = levels_text[i:end]
+                # Extract level name
+                name_match = re.search(r'n:\s*"([^"]+)"', level_obj)
+                level_name = name_match.group(1) if name_match else ''
+                levels.append((i, end, level_name, level_obj))
+                i = end
+            else:
+                break
+        else:
+            i += 1
+    
+    # Process each level
+    new_levels = list(levels_text)
+    offset = 0
+    
+    for start, end, level_name, level_obj in levels:
+        actual_start = start + offset
+        actual_end = end + offset
+        
+        # Find probs array in this level
+        probs_idx = level_obj.find('probs:')
+        if probs_idx < 0:
+            continue
+        probs_start = level_obj.find('[', probs_idx)
+        probs_end = find_matching_bracket(level_obj, probs_start)
+        if probs_end < 0:
+            continue
+        
+        probs_text = level_obj[probs_start:probs_end]
+        
+        # Parse problems
+        problems = parse_problems(probs_text)
+        fixed_problems = []
+        for prob in problems:
+            fixed = fix_problem(prob, sid, topic, level_name)
+            fixed_problems.append(fixed)
+        
+        new_probs = '[' + ','.join(fixed_problems) + ']'
+        
+        # Replace in new_levels
+        probs_actual_start = actual_start + probs_start
+        probs_actual_end = actual_start + probs_end
+        new_levels[probs_actual_start:probs_actual_end] = list(new_probs)
+        offset += len(new_probs) - (probs_end - probs_start)
+    
+    return ''.join(new_levels)
 
 def main():
-    html = open('index.html', encoding='utf-8').read()
+    html = open('frontend/index.html', encoding='utf-8').read()
     
     arr_start = html.index('const SECTIONS = [')
     state_idx = html.index('// State')
@@ -154,7 +196,6 @@ def main():
         type_match = re.search(r'type:\s*"([^"]+)"', context)
         if type_match and type_match.group(1) in ('prac', 'lesson'):
             if not sid.startswith('aops') and not sid.startswith('comp'):
-                # Find the full section object
                 obj_start = arr_text.rfind('{', 0, pos)
                 depth = 0
                 obj_end = obj_start
@@ -180,7 +221,6 @@ def main():
         levels_idx = obj_text.find('levels:')
         if levels_idx < 0:
             continue
-        
         levels_start = obj_text.find('[', levels_idx)
         levels_end = find_matching_bracket(obj_text, levels_start)
         if levels_end < 0:
@@ -188,34 +228,8 @@ def main():
         
         levels_text = obj_text[levels_start:levels_end]
         
-        # Find all level objects
-        new_levels = levels_text
-        level_matches = list(re.finditer(r'\{\s*n:\s*"([^"]+)"', levels_text))
-        
-        for lm in level_matches:
-            level_name = lm.group(1)
-            difficulty = get_difficulty(level_name)
-            
-            # Find probs array for this level
-            probs_idx = new_levels.find('probs:', lm.start())
-            if probs_idx < 0:
-                continue
-            probs_start = new_levels.find('[', probs_idx)
-            probs_end = find_matching_bracket(new_levels, probs_start)
-            if probs_end < 0:
-                continue
-            
-            probs_text = new_levels[probs_start:probs_end]
-            
-            # Parse problems
-            problems = parse_problems(probs_text)
-            fixed_problems = []
-            for prob in problems:
-                fixed = fix_problem(prob, sid, topic)
-                fixed_problems.append(fixed)
-            
-            new_probs = '[' + ','.join(fixed_problems) + ']'
-            new_levels = new_levels[:probs_start] + new_probs + new_levels[probs_end:]
+        # Process all levels in this section
+        new_levels = process_levels_text(levels_text, sid, topic)
         
         # Replace levels in obj_text
         new_obj = obj_text[:levels_start] + new_levels + obj_text[levels_end:]
@@ -226,7 +240,7 @@ def main():
     
     # Update html
     html = html[:arr_start] + new_arr + html[arr_end:]
-    open('index.html', 'w', encoding='utf-8').write(html)
+    open('frontend/index.html', 'w', encoding='utf-8').write(html)
     print('Done!')
 
 if __name__ == '__main__':

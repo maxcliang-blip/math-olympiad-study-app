@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Direct import: MATH dataset -> JS sections inserted into index.html
+Direct import: MATH dataset -> JS sections inserted into frontend/index.html
 Writes properly escaped JavaScript directly.
 """
 import json

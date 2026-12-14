@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Add difficulty ratings to old-format practice sections.
-Direct position-based modification - FIXED VERSION.
+Direct position-based modification.
 """
 import re
 
@@ -47,6 +47,7 @@ TOPIC_MAP = {
     'comb4-lesson': 'Combinatorics', 'comb4-practice': 'Combinatorics',
     'comb5-lesson': 'Combinatorics', 'comb5-practice': 'Combinatorics',
     'comb6-lesson': 'Combinatorics', 'comb6-practice': 'Combinatorics',
+    'comp': 'Mixed',
 }
 
 def get_difficulty(level_name):
@@ -104,14 +105,14 @@ def count_elements(prob):
             count += 1
     return count + 1
 
-def fix_problem(prob, sid, topic, level_name):
+def fix_problem(prob, sid, topic):
     """Add difficulty and topic to a problem array"""
     prob = prob.strip()
     if not prob.startswith('[') or not prob.endswith(']'):
         return prob
     
     elements = count_elements(prob)
-    difficulty = get_difficulty(level_name)
+    difficulty = get_difficulty_from_sid(sid)
     
     if elements >= 6:
         # Has source, add difficulty and topic
@@ -132,14 +133,14 @@ def get_difficulty_from_sid(sid):
         return 2
 
 def main():
-    html = open('index.html', encoding='utf-8').read()
+    html = open('frontend/index.html', encoding='utf-8').read()
     
     arr_start = html.index('const SECTIONS = [')
     state_idx = html.index('// State')
     arr_end = html.rfind('];', arr_start, state_idx) + 2
     arr_text = html[arr_start:arr_end]
     
-    # Find all old-format prac/lesson sections (id: "...")
+    # Find all old-format prac/lesson sections
     sections_to_fix = []
     i = 0
     while i < len(arr_text):
@@ -210,7 +211,7 @@ def main():
             problems = parse_problems(probs_text)
             fixed_problems = []
             for prob in problems:
-                fixed = fix_problem(prob, sid, topic, level_name)
+                fixed = fix_problem(prob, sid, topic)
                 fixed_problems.append(fixed)
             
             new_probs = '[' + ','.join(fixed_problems) + ']'
@@ -225,7 +226,7 @@ def main():
     
     # Update html
     html = html[:arr_start] + new_arr + html[arr_end:]
-    open('index.html', 'w', encoding='utf-8').write(html)
+    open('frontend/index.html', 'w', encoding='utf-8').write(html)
     print('Done!')
 
 if __name__ == '__main__':

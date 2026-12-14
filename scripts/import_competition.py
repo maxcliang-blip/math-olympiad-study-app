@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Import competition problems from Arquimedes into index.html as new practice sections.
+Import competition problems from Arquimedes into frontend/index.html as new practice sections.
 
 Fetches problems from specified competitions via the Arquimedes MCP server,
 formats them for the app, and inserts them as new sections before 'aime-mock'.
@@ -133,7 +133,7 @@ def make_section(comp_id, comp_title, comp_group, problems):
 
 
 def insert_sections(html, sections):
-    """Insert sections into index.html before 'aime-mock'."""
+    """Insert sections into frontend/index.html before 'aime-mock'."""
     arr_start = html.index("const SECTIONS = [")
     state_idx = html.index("// State")
     arr_end = html.rfind("];", arr_start, state_idx) + 2
@@ -168,7 +168,7 @@ def main():
         print('Example: python3 import_competition.py "AMC 10A" "AMC 10B" "AMC 12A"')
         return
 
-    html = open("index.html", encoding="utf-8").read()
+    html = open("frontend/index.html", encoding="utf-8").read()
 
     all_sections = []
     for comp in competitions:
@@ -195,7 +195,7 @@ def main():
             print(f"  {s['id']}: {len(s['levels'][0]['probs'])} problems")
 
     html = insert_sections(html, all_sections)
-    open("index.html", "w", encoding="utf-8").write(
+    open("frontend/index.html", "w", encoding="utf-8").write(
         html
     )
     print(f"\nDone. Added {len(all_sections)} sections.")

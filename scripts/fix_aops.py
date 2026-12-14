@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Fix AoPS competition problems in index.html:
+Fix AoPS competition problems in frontend/index.html:
 1. Fill empty prompts from source data (or descriptive placeholder for image-based)
 2. Fill empty solutions from source data
 Source: aops_usable.json
@@ -17,7 +17,7 @@ for year, probs in SRC.items():
     for p in probs:
         lookup[(year, p.get("num"))] = p
 
-html = open("index.html", encoding="utf-8").read()
+html = open("frontend/index.html", encoding="utf-8").read()
 
 # Match AoPS problem entries: [num, "prompt", "solution", "answer", [], "AoPS ...", difficulty, "topic"]
 pat = re.compile(
@@ -80,7 +80,7 @@ if nsubs == 0:
     print("ERROR: No matches found! Pattern may not match.")
     sys.exit(1)
 
-open("index.html", "w", encoding="utf-8").write(new_html)
+open("frontend/index.html", "w", encoding="utf-8").write(new_html)
 print(f"Matched {nsubs} AoPS problem entries")
 print(f"Filled {fixed_prompt} empty prompts")
 print(f"Filled {fixed_solution} empty solutions")

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Import scraped AoPS AIME data into index.html as new practice sections.
+Import scraped AoPS AIME data into frontend/index.html as new practice sections.
 
 Usage:
   python3 import_aops.py aops_2024.json aops_2023.json
@@ -116,7 +116,7 @@ def main():
     scraped = load_scraped(sys.argv[1:])
     print(f"Loaded {len(scraped)} year(s)")
     
-    html = open("index.html", encoding="utf-8").read()
+    html = open("frontend/index.html", encoding="utf-8").read()
     
     all_sections = []
     for year_id, problems in scraped.items():
@@ -128,7 +128,7 @@ def main():
     
     html = insert_sections(html, all_sections)
     
-    open("index.html", "w", encoding="utf-8").write(html)
+    open("frontend/index.html", "w", encoding="utf-8").write(html)
     print(f"\nDone. Added {len(all_sections)} difficulty-split sections.")
 
 if __name__ == "__main__":
