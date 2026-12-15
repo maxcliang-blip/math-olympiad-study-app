@@ -770,6 +770,11 @@ function render() {
 
   const sec = SECTIONS.find(s => s.id === cur);
   const main = document.getElementById("main");
+  if (!sec) {
+    cur = "home";
+    render();
+    return;
+  }
   if (sec.type === "lesson") renderLesson(main, sec);
   else if (sec.type === "topics") renderTopics(main, sec);
   else if (sec.type === "mock") renderMock(main, sec);
