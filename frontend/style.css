@@ -925,3 +925,91 @@ select.input:focus, select:focus { border-color: var(--blue); }
   transition: width .5s ease, background-color .3s ease;
 }
 
+/* ===== Lean Proof Sketcher UI ===== */
+.proof-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+@media (max-width: 768px) {
+  .proof-split { grid-template-columns: 1fr; }
+}
+.proof-pane-left, .proof-pane-right {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 70vh;
+  overflow: hidden;
+}
+.proof-pane-left { display: flex; flex-direction: column; }
+.proof-pane-right { overflow-y: auto; }
+.proof-header {
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--text);
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--border);
+}
+.proof-pane-left textarea {
+  flex: 1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13px;
+  background: #f4f6fb;
+  background: var(--bg);
+  color: var(--text);
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  resize: vertical;
+  line-height: 1.5;
+  outline: none;
+  transition: .15s;
+}
+.proof-pane-left textarea:focus { border-color: var(--blue); }
+.proof-btn-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+#lean-goals {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 0;
+}
+.goal-error {
+  background: var(--red-bg);
+  border: 1px solid var(--red);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 8px;
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+}
+.goal-error .err-line {
+  color: var(--red);
+  font-weight: 700;
+  margin-right: 8px;
+}
+.hint-box {
+  background: var(--blue-bg);
+  border: 1px solid var(--blue);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 8px;
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+.loading {
+  color: var(--muted);
+  font-style: italic;
+  padding: 10px;
+}
+

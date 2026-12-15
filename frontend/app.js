@@ -708,6 +708,7 @@ function render() {
     else if (sec.type === "topics") side += '<span class="nav-ico">\uD83D\uDDFA\uFE0F</span>';
     else if (sec.type === "mock" || sec.type === "mockamc") side += '<span class="nav-ico ico-pen">\u23F1\uFE0F</span>';
     else if (sec.type === "chat") side += '<span class="nav-ico">\uD83D\uDCAC</span>';
+    else if (sec.type === "lean-proof") side += '<span class="nav-ico">\uD83D\uDD27</span>';
     else if (sec.type === "home") side += '<span class="nav-ico">\uD83C\uDFE0</span>';
     side += ptitle;
     if (sec.type === "prac") {
@@ -773,6 +774,7 @@ function render() {
   else if (sec.type === "mock") renderMock(main, sec);
   else if (sec.type === "mockamc") renderMockAMC(main, sec);
   else if (sec.type === "chat") renderChat(main, sec);
+  else if (sec.type === "lean-proof") renderProof(main, sec);
   else if (sec.type === "home") renderHome(main, sec);
   else if (sec.type === "hub") renderHub(main, sec);
   else renderPrac(main, sec);
@@ -1952,6 +1954,104 @@ async function sendChat() {
 }
 function stopChat() {
   if (chatAbort) { chatAbort.abort(); chatAbort = null; }
+}
+
+// ===== Lean 4 Proof Sketcher =====
+function renderProof(main, sec) {
+  const saved = localStorage.getItem('lean-proof-code-' + sec.id) || '';
+  let html = '<h2>' + sec.title + '</h2><p class="subtitle">' + (sec.sub || '') + '</p>';
+  html += '<div class="proof-split">';
+  html += '<div class="proof-pane-left">';
+  html += '<div class="proof-header">Lean 4 Code</h3>';
+  html += '<textarea id="lean-proof-code" rows="20" spellcheck="false" placeholder="import Olympiad\n\ntheorem my_proof : True := by\n  sorry\n">' + esc(saved) + '</textarea>';
+  html += '<div class="proof-btn-row">';
+  html += '<button class="btn btn-primary" onclick="getLeanGoal()">Get Goals</button>';
+  html += '<button class="btn" onclick="getLeanTacticHint()">AI Tactic Hint</button>';
+  html += '<button class="btn" onclick="clearProof()">Clear</button>';
+  html += '</div>';
+  html += '<div id="lean-goal-output"></div>';
+  html += '<div id="lean-hint-output"></div>';
+  html += '</div>';
+  html += '<div class="proof-pane-right">';
+  html += '<div class="proof-header">Current Goals</h3>';
+  html += '<div id="lean-goals"></div>';
+  html += '</div>';
+  html += '</div>';
+  html += '</div>';
+  main.innerHTML = html;
+
+  const ta = document.getElementById('lean-proof-code');
+  if (ta) ta.addEventListener('input', function() {
+    localStorage.setItem('lean-proof-code-' + sec.id, this.value);
+  });
+}
+
+async function getLeanGoal() {
+  const ta = document.getElementById('lean-proof-code');
+  const goalEl = document.getElementById('lean-goals');
+  if (!ta || !ta.value.trim()) {
+    if (goalEl) goalEl.innerHTML = '<p class="error">Enter Lean code first.</p>';
+    return;
+  }
+  const goEl = document.getElementById('lean-goal-output');
+  if (goEl) goEl.innerHTML = '<div class="loading">Checking with Lean...</div>';
+  try {
+    const resp = await fetch(API_BASE + '/api/lean-goal', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: ta.value })
+    });
+    const data = await resp.json();
+    if (data.success && data.errors.length === 0) {
+      if (goalEl) goalEl.innerHTML = '<p class="success">✓ No errors — proof compiles cleanly.</p>';
+      if (goEl) goEl.innerHTML = '';
+    } else {
+      let html = '';
+      if (data.errors && data.errors.length) {
+        data.errors.forEach(e => {
+          html += '<div class="goal-error"><span class="err-line">L' + e.line + ':' + e.col + '</span>' + esc(e.message) + '</div>';
+        });
+      }
+      if (goalEl) goalEl.innerHTML = html || '<p>No goals detected.</p>';
+      if (goEl) goEl.innerHTML = '<div class="loading">Raw output: <pre>' + esc(data.output || '') + '</pre></div>';
+    }
+  } catch (e) {
+    if (goalEl) goalEl.innerHTML = '<p class="error">Error: ' + esc(e.message || 'Unknown error') + '</p>';
+  }
+}
+
+async function getLeanTacticHint() {
+  const ta = document.getElementById('lean-proof-code');
+  const goalEl = document.getElementById('lean-goals');
+  if (!ta || !ta.value.trim()) return;
+  const goalText = goalEl ? goalEl.textContent.replace(/\s+/g, ' ').trim() : '';
+  const hintEl = document.getElementById('lean-hint-output');
+  if (hintEl) hintEl.innerHTML = '<div class="loading">Asking AI for tactic hint...</div>';
+  try {
+    const resp = await fetch(API_BASE + '/api/lean-tactic-hint', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: ta.value, goal: goalText })
+    });
+    const data = await resp.json();
+    if (hintEl) hintEl.innerHTML = '<div class="hint-box">' + esc(data.hint || 'No hint available') + '</div>';
+  } catch (e) {
+    if (hintEl) hintEl.innerHTML = '<p class="error">Hint error: ' + esc(e.message || 'Unknown error') + '</p>';
+  }
+}
+
+function clearProof() {
+  const ta = document.getElementById('lean-proof-code');
+  if (ta) {
+    ta.value = '';
+    localStorage.setItem('lean-proof-code-' + (document.getElementById('main') ? '' : ''), '');
+  }
+  const goalEl = document.getElementById('lean-goals');
+  if (goalEl) goalEl.innerHTML = '';
+  const hintEl = document.getElementById('lean-hint-output');
+  if (hintEl) hintEl.innerHTML = '';
+  const goEl = document.getElementById('lean-goal-output');
+  if (goEl) goEl.innerHTML = '';
 }
 
 // ===== Boot (after all state declarations) =====

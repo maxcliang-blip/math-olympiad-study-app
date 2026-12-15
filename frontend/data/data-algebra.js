@@ -9955,6 +9955,13 @@ window.SECTIONS_algebra = [
             "group": "AI Tutor"
           },
           {
+            "id": "lean-proof",
+            "title": "Lean 4 Proof Sketcher",
+            "sub": "Interactive Lean 4 proof assistant with real-time goals and AI tactic suggestions.",
+            "type": "lean-proof",
+            "group": "Tools"
+          },
+          {
             "id": "algebra-level-1",
             "title": "Algebra — Level 1",
             "sub": "MATH dataset Algebra Level 1 problems",
