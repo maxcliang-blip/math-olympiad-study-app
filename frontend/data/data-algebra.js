@@ -1,5 +1,5 @@
 // Topic: data-algebra.js
-const SECTIONS_algebra = [
+window.SECTIONS_algebra = [
   {
     "id": "alg",
     "title": "Algebra",

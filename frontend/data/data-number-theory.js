@@ -1,5 +1,5 @@
 // Topic: data-number-theory.js
-const SECTIONS_number_theory = [
+window.SECTIONS_number_theory = [
   {
     "id": "nt",
     "title": "Number Theory",

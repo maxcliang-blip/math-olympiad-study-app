@@ -1,5 +1,5 @@
 // Topic: data-roadmap.js
-const SECTIONS_roadmap = [
+window.SECTIONS_roadmap = [
   {
     "id": "roadmap",
     "title": "USAJMO Roadmap",

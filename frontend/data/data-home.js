@@ -1,5 +1,5 @@
 // Topic: data-home.js
-const SECTIONS_home = [
+window.SECTIONS_home = [
   {
     "id": "home",
     "title": "Home",

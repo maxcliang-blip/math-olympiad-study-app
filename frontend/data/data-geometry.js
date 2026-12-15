@@ -1,5 +1,5 @@
 // Topic: data-geometry.js
-const SECTIONS_geometry = [
+window.SECTIONS_geometry = [
   {
     "id": "geo",
     "title": "Geometry",

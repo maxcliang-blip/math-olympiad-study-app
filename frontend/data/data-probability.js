@@ -1,5 +1,5 @@
 // Topic: data-probability.js
-const SECTIONS_probability = [
+window.SECTIONS_probability = [
   {
     "id": "prob-lesson",
     "title": "Probability — Lesson",

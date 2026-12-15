@@ -1,5 +1,5 @@
 // Topic: data-combinatorics.js
-const SECTIONS_combinatorics = [
+window.SECTIONS_combinatorics = [
   {
     "id": "comb",
     "title": "Combinatorics",
