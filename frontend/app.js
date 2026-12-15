@@ -517,7 +517,7 @@ function cycleGoal() {
   render();
 }
 
-const API_BASE = location.hostname === 'hub.laxmiang.work.gd' ? '/math' : 'https://hub.laxmiang.work.gd/math';
+const API_BASE = '/math';
 
 // Try to load progress from server
 async function syncLoad() {

@@ -823,3 +823,103 @@ body.compact .chat-msg { margin-bottom: 6px; }
 .hub-card-fill { height: 100%; background: var(--blue); transition: width 0.3s; }
 .hub-card-meta { font-size: 11px; color: var(--muted); }
 
+/* ===== UI Polish v2.60 ===== */
+
+/* Better button press states */
+.btn:active { transform: translateY(1px); }
+.btn-primary:active { opacity: .9; transform: translateY(1px); }
+.btn-green:active { opacity: .9; transform: translateY(1px); }
+.btn-red:active { opacity: .9; transform: translateY(1px); }
+.btn-ai:active { transform: translateY(1px); }
+
+/* Loading state for buttons */
+.btn.loading, .btn.submitting {
+  position: relative; pointer-events: none; opacity: .7;
+}
+.btn.loading::after, .btn.submitting::after {
+  content: ""; position: absolute; inset: 50%; width: 14px; height: 14px;
+  margin: -7px 0 0 -7px; border: 2px solid color-mix(in srgb, #fff 60%, transparent);
+  border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Better focus rings for accessibility */
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-color: var(--blue); }
+.ans-input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-color: var(--blue); }
+.nav-item:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.topbar-link:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+/* Skip to content for keyboard users */
+.skip-link {
+  position: absolute; left: -9999px; top: auto; width: 1px; height: 1px;
+  overflow: hidden; z-index: -1;
+}
+.skip-link:focus {
+  position: fixed; top: 10px; left: 10px; width: auto; height: auto;
+  padding: 8px 16px; background: var(--blue); color: #fff; border-radius: 6px;
+  z-index: 9999; text-decoration: none; font-weight: 700;
+}
+
+/* Empty state styling */
+.empty-state {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 48px 24px; text-align: center; color: var(--muted);
+}
+.empty-state .empty-icon { font-size: 48px; margin-bottom: 16px; opacity: .5; }
+.empty-state h3 { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.empty-state p { font-size: 14px; max-width: 320px; margin: 0 auto 16px; }
+
+/* Better select/dropdown styling */
+select.input, select {
+  width: 100%; background: var(--card); color: var(--text);
+  border: 2px solid var(--border); border-radius: 8px; padding: 8px 12px;
+  font: inherit; font-size: 14px; cursor: pointer; outline: none;
+  transition: .15s; appearance: none;
+}
+select.input:focus, select:focus { border-color: var(--blue); }
+
+/* Better modal backdrop animation */
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(0,0,0,.35);
+  z-index: 950; opacity: 0; animation: fadeIn .2s ease forwards;
+}
+@keyframes fadeIn { to { opacity: 1; } }
+.modal-card {
+  animation: slideUp .25s ease forwards;
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Better toast on mobile */
+@media (max-width: 640px) {
+  #toast-wrap { bottom: 16px; width: 92%; left: 50%; transform: translateX(-50%); }
+  .toast { width: 100%; text-align: center; border-radius: 12px; }
+}
+
+/* Card press animation */
+.card:active { transform: scale(.995); }
+
+/* Better hint styling */
+.hint-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.btn-ai:focus-visible { outline: 2px solid #8b5cf6; outline-offset: 2px; }
+
+/* Improved topbar on scroll */
+.topbar { backdrop-filter: blur(8px); }
+
+/* Consistent form field margins */
+.form-group { margin-bottom: 16px; }
+.form-label { display: block; font-size: 12px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .05em; color: var(--muted);
+  margin-bottom: 6px; }
+
+/* Better code/LaTeX input focus */
+.sol-textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+/* Progress bar smoothness */
+.progress-fill, .topic-progress-fill, .home-fill, .mot-xpfill {
+  transition: width .5s ease, background-color .3s ease;
+}
+

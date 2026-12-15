@@ -24,6 +24,7 @@ import { closeDb } from './lib/db.js';
 
 const PORT = 8081;
 const BASE_DIR = path.dirname(fileURLToPath(import.meta.url)) + '/..'; // repo root
+const API_PREFIX = '/math';
 const LEAN_PROJECT = '/home/opc/lean-project/olympiad';
 const LEAN_BIN = '/home/opc/.elan/bin/lean';
 const LAKE_BIN = '/home/opc/.elan/bin/lake';
@@ -58,6 +59,11 @@ function readBody(req) {
   });
 }
 
+/** Strip the /math proxy prefix for API route matching. */
+function apiPath(url) {
+  return url.startsWith(API_PREFIX + '/') ? url.slice(API_PREFIX.length) : url;
+}
+
 function serveFile(res, filePath) {
   const ext = path.extname(filePath);
   fs.readFile(filePath, (err, data) => {
@@ -88,7 +94,7 @@ const server = http.createServer(async (req, res) => {
   const ip = req.socket.remoteAddress || 'unknown';
 
   // ===== Auth routes =====
-  if (req.method === 'POST' && req.url === '/api/register') {
+  if (req.method === 'POST' && apiPath(req.url) === '/api/register') {
     if (isRateLimited(ip)) {
       return sendJson(res, 429, { error: 'Too many requests. Try again later.' });
     }
@@ -104,7 +110,7 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  if (req.method === 'POST' && req.url === '/api/login') {
+  if (req.method === 'POST' && apiPath(req.url) === '/api/login') {
     if (isRateLimited(ip)) {
       return sendJson(res, 429, { error: 'Too many requests. Try again later.' });
     }
@@ -124,7 +130,7 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  if (req.method === 'POST' && req.url === '/api/logout') {
+  if (req.method === 'POST' && apiPath(req.url) === '/api/logout') {
     try {
       const body = JSON.parse(await readBody(req) || '{}');
       logout(body.token);
@@ -134,7 +140,7 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  if (req.method === 'GET' && req.url === '/api/session') {
+  if (req.method === 'GET' && apiPath(req.url) === '/api/session') {
     const token = getAuthToken(req);
     const user = getCurrentUser(token);
     return sendJson(res, 200, {
@@ -144,7 +150,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   // ===== Progress routes (auth required) =====
-  if (req.method === 'GET' && req.url === '/api/load') {
+  if (req.method === 'GET' && apiPath(req.url) === '/api/load') {
     const token = getAuthToken(req);
     const user = requireAuth(token);
     if (!user) {
@@ -158,7 +164,7 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  if (req.method === 'POST' && req.url === '/api/save') {
+  if (req.method === 'POST' && apiPath(req.url) === '/api/save') {
     const token = getAuthToken(req);
     const user = requireAuth(token);
     if (!user) {
@@ -174,7 +180,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   // ===== Lean proof verification (auth required, rate limited) =====
-  if (req.method === 'POST' && req.url === '/api/verify-proof') {
+  if (req.method === 'POST' && apiPath(req.url) === '/api/verify-proof') {
     if (isRateLimited(ip)) {
       return sendJson(res, 429, { error: 'Too many requests. Try again later.' });
     }
@@ -277,7 +283,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   // ===== Lean status endpoint =====
-  if (req.method === 'GET' && req.url === '/api/lean-status') {
+  if (req.method === 'GET' && apiPath(req.url) === '/api/lean-status') {
     const env = {
       ...process.env,
       PATH: process.env.PATH + ':/home/opc/.elan/bin',
