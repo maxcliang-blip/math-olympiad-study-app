@@ -1,4 +1,5 @@
 // Auto-generated: merges all topic SECTIONS arrays
+let SECTIONS = [];
 SECTIONS.push(...SECTIONS_home);
 SECTIONS.push(...SECTIONS_algebra);
 SECTIONS.push(...SECTIONS_geometry);

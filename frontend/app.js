@@ -178,8 +178,6 @@ function matchAns(userAns, storedAns) {
   return false;
 }
 
-let SECTIONS = [];
-
 // State
 let cur = "home";
 let sols = JSON.parse(localStorage.getItem("msol") || "{}");
