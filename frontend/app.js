@@ -1884,6 +1884,9 @@ function prevSrsCard() { srsState.idx = (srsState.idx - 1 + srsState.cards.lengt
 function nextSrsCard() { srsState.idx = (srsState.idx + 1) % srsState.cards.length; srsState.showingBack = false; render(); }
 
 // ===== Boot (after all state declarations) =====
+let mest = { history: [] };
+try { mest = JSON.parse(localStorage.getItem("mest") || "{}"); } catch (e) {}
+if (!mest.history) mest.history = [];
 applyCompact();
 render();
 renderAuthBar();
@@ -2024,9 +2027,6 @@ function aiEstimate() {
   if (inp) inp.value = q;
   setTimeout(() => sendChat(), 100);
 }
-let mest = { history: [] };
-try { mest = JSON.parse(localStorage.getItem("mest") || "{}"); } catch (e) {}
-if (!mest.history) mest.history = [];
 let aiEstRequested = false;
 function parseEstimate(reply) {
   let m = reply.match(/ESTIMATE_JSON\s*(\{[\s\S]*?\})/);
