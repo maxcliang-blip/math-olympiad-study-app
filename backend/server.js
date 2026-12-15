@@ -29,6 +29,26 @@ const LEAN_PROJECT = '/home/opc/lean-project/olympiad';
 const LEAN_BIN = '/home/opc/.elan/bin/lean';
 const LAKE_BIN = '/home/opc/.elan/bin/lake';
 
+// Sandbox resource limits for Lean proof verification
+const SANDBOX_LIMITS = {
+  cpuTime: 60,
+  maxMemory: 524288,
+  maxProcesses: 50,
+  maxFileSize: 1024,
+  maxOpenFiles: 32,
+};
+
+function withResourceLimits(cmd) {
+  return [
+    `ulimit -t ${SANDBOX_LIMITS.cpuTime}`,
+    `ulimit -v ${SANDBOX_LIMITS.maxMemory}`,
+    `ulimit -u ${SANDBOX_LIMITS.maxProcesses}`,
+    `ulimit -f ${SANDBOX_LIMITS.maxFileSize}`,
+    `ulimit -n ${SANDBOX_LIMITS.maxOpenFiles}`,
+    cmd,
+  ].join(' && ');
+}
+
 const MIME = {
   '.html': 'text/html',
   '.css': 'text/css',
@@ -211,7 +231,7 @@ const server = http.createServer(async (req, res) => {
       };
 
       try {
-        const result = execSync(LAKE_BIN + ' lean ' + tempFileName, {
+        const result = execSync(withResourceLimits(LAKE_BIN + ' lean ' + tempFileName), {
           cwd: LEAN_PROJECT,
           env,
           encoding: 'utf8',
