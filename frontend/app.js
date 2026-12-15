@@ -207,7 +207,7 @@ async function apiFetch(url, method, body) {
 }
 
 async function login(username, password) {
-  const r = await fetch("/api/login", {
+  const r = await fetch(API_BASE + "/api/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username, password }),
@@ -226,7 +226,7 @@ async function login(username, password) {
 }
 
 async function register(username, password) {
-  const r = await fetch("/api/register", {
+  const r = await fetch(API_BASE + "/api/register", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username, password }),
@@ -239,7 +239,7 @@ async function register(username, password) {
 }
 
 async function logout() {
-  await fetch("/api/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: authToken }) });
+  await fetch(API_BASE + "/api/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: authToken }) });
   authToken = "";
   authUser = "";
   localStorage.removeItem("math_token");
@@ -284,7 +284,7 @@ function showRegister() {
 }
 
 async function apiLoad() {
-  const r = await fetch("/api/load", {
+  const r = await fetch(API_BASE + "/api/load", {
     headers: authToken ? { "Authorization": "Bearer " + authToken } : {},
   });
   if (!r.ok) return { sols: {}, checkStates: {} };
@@ -292,7 +292,7 @@ async function apiLoad() {
 }
 
 async function apiSave(data) {
-  const r = await fetch("/api/save", {
+  const r = await fetch(API_BASE + "/api/save", {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": authToken ? "Bearer " + authToken : "" },
     body: JSON.stringify(data),
@@ -606,7 +606,7 @@ async function verifyLean(sid, pid) {
   errDiv.style.display = 'none';
   okDiv.style.display = 'none';
   try {
-    const resp = await fetch('/api/verify-proof', {
+    const resp = await fetch(API_BASE + '/api/verify-proof', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ proof: code }),
