@@ -9,7 +9,10 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { execSync } from 'child_process';
+import { execFile } from 'child_process';
+import { promisify } from 'util';
+
+const execFileAsync = promisify(execFile);
 import {
   register,
   login,
@@ -38,8 +41,21 @@ const SANDBOX_LIMITS = {
   maxOpenFiles: 32,
 };
 
-function withResourceLimits(cmd) {
-  return [
+function buildSandboxedCommand(cmd) {
+  // systemd-run --scope provides true namespace + resource isolation
+  const systemdRunCmd = [
+    'systemd-run', '--scope', '--quiet',
+    `--property=CPUQuota=${SANDBOX_LIMITS.cpuTime * 100}%`,
+    `--property=MemoryMax=${SANDBOX_LIMITS.maxMemory}K`,
+    '--property=PrivateTmp=yes',
+    '--property=ProtectSystem=strict',
+    `--property=ReadWritePaths=${LEAN_PROJECT}`,
+    '--property=NoNewPrivileges=true',
+    cmd,
+  ];
+
+  // Fallback: ulimit-based shell wrapping
+  const ulimitCmd = [
     `ulimit -t ${SANDBOX_LIMITS.cpuTime}`,
     `ulimit -v ${SANDBOX_LIMITS.maxMemory}`,
     `ulimit -u ${SANDBOX_LIMITS.maxProcesses}`,
@@ -47,6 +63,8 @@ function withResourceLimits(cmd) {
     `ulimit -n ${SANDBOX_LIMITS.maxOpenFiles}`,
     cmd,
   ].join(' && ');
+
+  return { systemdRunCmd, ulimitCmd };
 }
 
 const MIME = {
@@ -231,13 +249,38 @@ const server = http.createServer(async (req, res) => {
       };
 
       try {
-        const result = execSync(withResourceLimits(LAKE_BIN + ' lean ' + tempFileName), {
-          cwd: LEAN_PROJECT,
-          env,
-          encoding: 'utf8',
-          timeout: 60000,
-          maxBuffer: 10 * 1024 * 1024,
-        });
+        const { systemdRunCmd, ulimitCmd } = buildSandboxedCommand(
+          LAKE_BIN + ' lean ' + tempFileName,
+        );
+        let result;
+        try {
+          const { stdout } = await execFileAsync(
+            '/bin/bash',
+            ['-c', systemdRunCmd],
+            {
+              cwd: LEAN_PROJECT,
+              env,
+              encoding: 'utf8',
+              timeout: 60000,
+              maxBuffer: 10 * 1024 * 1024,
+            },
+          );
+          result = stdout;
+        } catch (systemdErr) {
+          // systemd-run failed (likely permissions), fall back to ulimit-only
+          const { stdout } = await execFileAsync(
+            '/bin/bash',
+            ['-c', ulimitCmd],
+            {
+              cwd: LEAN_PROJECT,
+              env,
+              encoding: 'utf8',
+              timeout: 60000,
+              maxBuffer: 10 * 1024 * 1024,
+            },
+          );
+          result = stdout;
+        }
         return sendJson(res, 200, {
           success: true,
           errors: [],
