@@ -21,6 +21,9 @@ function norm(s) {
     .replace(/√/g, 'sqrt')
     .replace(/∛/g, 'cbrt')
     .replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '($1)/($2)')
+    .replace(/\\frac([0-9a-zA-Z])([0-9a-zA-Z])/g, '$1/$2')
+    .replace(/\\frac([0-9a-zA-Z])\{([^{}]+)\}/g, '$1/($2)')
+    .replace(/\\frac\{([^{}]+)\}([0-9a-zA-Z])/g, '($1)/$2')
     .replace(/\\cdot/g, '*')
     .replace(/×/g, '*')
     .replace(/÷/g, '/')
@@ -33,6 +36,11 @@ function norm(s) {
     .replace(/[{}\\]/g, '')
     .replace(/sqrt\(([0-9a-z]+)\)/g, 'sqrt$1')
     .replace(/cbrt\(([0-9a-z]+)\)/g, 'cbrt$1');
+  // Strip parens from (A)/(B) pattern produced by fraction conversion
+  t = t.replace(/^\(([^()]+)\)\/\(([^()]+)\)$/, '$1/$2');
+  // Strip parens from A/(B) and (A)/B patterns
+  t = t.replace(/^([^()]+)\/\(([^()]+)\)$/, '$1/$2');
+  t = t.replace(/^\(([^()]+)\)\/([^()]+)$/, '$1/$2');
   // strip one redundant balanced outer paren pair: ((3+√5)/2,...) -> (3+√5)/2,...
   const m = t.match(/^\((.*)\)$/);
   if (m) {
