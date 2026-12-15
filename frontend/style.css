@@ -1013,3 +1013,83 @@ select.input:focus, select:focus { border-color: var(--blue); }
   padding: 10px;
 }
 
+
+/* ===== SRS Flashcards UI ===== */
+.srs-stats-row {
+  display: flex; gap: 16px; margin-bottom: 12px;
+}
+.srs-stat {
+  background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+  padding: 10px 16px; font-size: 13px; color: var(--muted);
+}
+.srs-stat b { color: var(--text); }
+.srs-filter-bar { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+.srs-filter-pill {
+  font-size: 12px; font-weight: 600; padding: 5px 14px; border-radius: 20px;
+  border: 1px solid var(--border); background: var(--card); color: var(--muted);
+  cursor: pointer; transition: .15s;
+}
+.srs-filter-pill:hover { border-color: var(--blue); color: var(--blue); }
+.srs-filter-pill.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+.srs-card-wrapper {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  min-height: 300px;
+}
+.srs-card {
+  width: 320px; height: 220px;
+  position: relative; perspective: 1000px;
+  border: 2px solid var(--border); border-radius: var(--radius);
+  background: var(--card); box-shadow: var(--shadow);
+  transition: transform 0.6s;
+  transform-style: preserve-3d;
+}
+.srs-card.flipped { transform: rotateY(180deg); }
+.srs-card-face {
+  position: absolute; width: 100%; height: 100%;
+  backface-visibility: hidden;
+  border-radius: var(--radius);
+  padding: 24px; box-sizing: border-box;
+  display: flex; flex-direction: column; justify-content: center;
+}
+.srs-card-front { background: var(--card); }
+.srs-card-back { background: var(--surface-1); background: color-mix(in srgb, var(--acc-1) 8%, var(--card));
+  transform: rotateY(180deg); }
+.srs-card-q { font-size: 16px; color: var(--text); line-height: 1.6; }
+.srs-card-a { font-size: 16px; color: var(--text); line-height: 1.6; }
+.srs-card-meta {
+  display: flex; gap: 8px; margin-top: 14px;
+  font-size: 11px; color: var(--muted);
+}
+.srs-badge {
+  background: color-mix(in srgb, var(--blue) 12%, var(--card));
+  color: var(--blue); padding: 3px 10px; border-radius: 20px;
+  font-size: 11px; font-weight: 700;
+}
+.srs-flip-hint {
+  color: var(--muted); font-size: 12px; margin-top: 6px;
+}
+.srs-flip-actions, .srs-rate-bar {
+  margin-top: 12px; display: flex; gap: 8px;
+}
+.srs-rate-btn {
+  flex: 1; padding: 10px 6px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--card);
+  color: var(--text); font-size: 12px; cursor: pointer;
+  transition: .15s;
+}
+.srs-rate-btn:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-bg); }
+.srs-q0 { border-color: var(--red); color: var(--red); }
+.srs-q0:hover { background: var(--red-bg); color: var(--red); }
+.srs-q1 { border-color: var(--orange); color: var(--orange); }
+.srs-q1:hover { background: color-mix(in srgb, var(--orange) 10%, var(--card)); color: var(--orange); }
+.srs-q2 { border-color: var(--blue); color: var(--blue); }
+.srs-q2:hover { background: var(--blue-bg); color: var(--blue); }
+.srs-q3, .srs-q4, .srs-q5 { border-color: var(--green); color: var(--green); }
+.srs-q3:hover, .srs-q4:hover, .srs-q5:hover { background: var(--green-bg); color: var(--green); }
+.srs-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+.srs-card-counter { font-size: 12px; color: var(--muted); font-weight: 600; }
+.srs-empty {
+  text-align: center; padding: 48px 24px; color: var(--muted);
+}
+.srs-actions { margin-top: 16px; display: flex; gap: 8px; justify-content: center; }
+.srs-actions .btn { margin-right: 6px; }

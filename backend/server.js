@@ -23,7 +23,7 @@ import {
   isRateLimited,
 } from './lib/auth.js';
 import { loadProgress, saveProgress } from './lib/progress.js';
-import { closeDb } from './lib/db.js';
+import { closeDb, getSrsCards, createSrsCard, deleteSrsCard, recordSrsReview, getSrsStats } from './lib/db.js';
 
 const PORT = 8081;
 const BASE_DIR = path.dirname(fileURLToPath(import.meta.url)) + '/..'; // repo root
@@ -214,6 +214,93 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, result);
     } catch (e) {
       return sendJson(res, 500, { error: e.message || 'Save failed' });
+    }
+  }
+
+  // ===== SRS (Spaced Repetition) =====
+  if (req.method === 'GET' && apiPath(req.url) === '/api/srs/cards') {
+    const token = getAuthToken(req);
+    const user = requireAuth(token);
+    if (!user) {
+      return sendJson(res, 401, { error: 'Authentication required' });
+    }
+    try {
+      const filter = (req.url.split('?')[1] || '').split('&').find(p => p.startsWith('filter='))?.split('=')[1] || 'due';
+      const cards = getSrsCards(user.username, filter);
+      return sendJson(res, 200, cards);
+    } catch (e) {
+      return sendJson(res, 500, { error: e.message || 'Failed to load cards' });
+    }
+  }
+
+  if (req.method === 'POST' && apiPath(req.url) === '/api/srs/cards') {
+    const token = getAuthToken(req);
+    const user = requireAuth(token);
+    if (!user) {
+      return sendJson(res, 401, { error: 'Authentication required' });
+    }
+    try {
+      const body = JSON.parse(await readBody(req) || '{}');
+      const { front, back, tags = [], category = '' } = body;
+      if (!front || !back) {
+        return sendJson(res, 400, { error: 'front and back required' });
+      }
+      createSrsCard(user.username, front, back, tags, category);
+      return sendJson(res, 200, { ok: true });
+    } catch (e) {
+      return sendJson(res, 500, { error: e.message || 'Failed to create card' });
+    }
+  }
+
+  if (req.method === 'POST' && apiPath(req.url) === '/api/srs/review') {
+    const token = getAuthToken(req);
+    const user = requireAuth(token);
+    if (!user) {
+      return sendJson(res, 401, { error: 'Authentication required' });
+    }
+    try {
+      const body = JSON.parse(await readBody(req) || '{}');
+      const { cardId, quality } = body;
+      if (!cardId || quality === undefined || quality < 0 || quality > 5) {
+        return sendJson(res, 400, { error: 'cardId and quality (0-5) required' });
+      }
+      const result = recordSrsReview(user.username, cardId, quality);
+      return sendJson(res, 200, result);
+    } catch (e) {
+      return sendJson(res, 500, { error: e.message || 'Review failed' });
+    }
+  }
+
+  if (req.method === 'GET' && apiPath(req.url) === '/api/srs/stats') {
+    const token = getAuthToken(req);
+    const user = requireAuth(token);
+    if (!user) {
+      return sendJson(res, 401, { error: 'Authentication required' });
+    }
+    try {
+      const stats = getSrsStats(user.username);
+      return sendJson(res, 200, stats);
+    } catch (e) {
+      return sendJson(res, 500, { error: e.message || 'Failed to load stats' });
+    }
+  }
+
+  if (req.method === 'DELETE' && apiPath(req.url) === '/api/srs/card') {
+    const token = getAuthToken(req);
+    const user = requireAuth(token);
+    if (!user) {
+      return sendJson(res, 401, { error: 'Authentication required' });
+    }
+    try {
+      const body = JSON.parse(await readBody(req) || '{}');
+      const { cardId } = body;
+      if (!cardId) {
+        return sendJson(res, 400, { error: 'cardId required' });
+      }
+      deleteSrsCard(cardId);
+      return sendJson(res, 200, { ok: true });
+    } catch (e) {
+      return sendJson(res, 500, { error: e.message || 'Delete failed' });
     }
   }
 

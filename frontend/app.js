@@ -710,6 +710,7 @@ function render() {
     else if (sec.type === "chat") side += '<span class="nav-ico">\uD83D\uDCAC</span>';
     else if (sec.type === "lean-proof") side += '<span class="nav-ico">\uD83D\uDD27</span>';
     else if (sec.type === "home") side += '<span class="nav-ico">\uD83C\uDFE0</span>';
+    else if (sec.type === "lean-proof") side += '<span class="nav-ico">\uD83D\uDD27</span>';
     side += ptitle;
     if (sec.type === "prac") {
       let t = 0, d = 0;
@@ -774,7 +775,7 @@ function render() {
   else if (sec.type === "mock") renderMock(main, sec);
   else if (sec.type === "mockamc") renderMockAMC(main, sec);
   else if (sec.type === "chat") renderChat(main, sec);
-  else if (sec.type === "lean-proof") renderProof(main, sec);
+  else if (sec.type === "lean-proof") renderSRS(main, sec);
   else if (sec.type === "home") renderHome(main, sec);
   else if (sec.type === "hub") renderHub(main, sec);
   else renderPrac(main, sec);
@@ -1716,7 +1717,188 @@ function renderHome(main, sec) {
   main.innerHTML = html;
 }
 
-// ===== AI Tutor chat (OmniRoute gateway) =====
+// ===== SRS (Spaced Repetition) Flashcards =====
+let srsState = { cards: [], idx: 0, showingBack: false, filter: 'due', stats: {} };
+
+function renderSRS(main, sec) {
+  if (!srsState.cards || !srsState.cards.length) {
+    srsState.cards = [];
+    srsState.idx = 0;
+    main.innerHTML = '<h2>' + sec.title + '</h2><p class="subtitle">' + (sec.sub || '') + '</p><div class="srs-empty">Loading cards...</div>';
+    (async () => {
+      srsState.cards = await fetchSrsCards('due');
+      srsState.stats = await fetchSrsStats();
+      render();
+    })();
+    return;
+  }
+  const filter = srsState.filter || 'due';
+  const now = Date.now();
+  let displayCards = srsState.cards;
+  if (filter === 'due') displayCards = srsState.cards.filter(c => c.next_review <= now);
+  else if (filter === 'new') displayCards = srsState.cards.filter(c => c.repetitions === 0);
+  else if (filter === 'learning') displayCards = srsState.cards.filter(c => c.repetitions > 0 && c.next_review <= now);
+  const curCard = displayCards[srsState.idx % displayCards.length];
+  let html = '<h2>' + sec.title + '</h2><p class="subtitle">' + (sec.sub || '') + '</p>';
+  html += '<div class="srs-stats-row">';
+  html += '<span class="srs-stat">Due: <b>' + (srsState.stats.due || 0) + '</b></span>';
+  html += '<span class="srs-stat">New: <b>' + (srsState.stats.new || 0) + '</b></span>';
+  html += '<span class="srs-stat">Learned: <b>' + (srsState.stats.learned || 0) + '</b></span>';
+  html += '<span class="srs-stat">Total: <b>' + (srsState.stats.total || 0) + '</b></span>';
+  html += '</div>';
+  html += '<div class="srs-filter-bar">';
+  ['due', 'new', 'learning', 'all'].forEach(f => {
+    html += '<button class="srs-filter-pill' + (f === filter ? ' active' : '') + '" onclick="setSrsFilter(\'' + f + '\')">' + f.charAt(0).toUpperCase() + f.slice(1) + '</button>';
+  });
+  html += '</div>';
+  if (!curCard) {
+    html += '<div class="srs-empty">No cards for filter: <b>' + filter + '</b>. Add some flashcards or switch filters.</div>';
+    html += '<div class="srs-actions"><button class="btn btn-primary" onclick="addSrsCardForm()">+ Add Flashcard</button></div>';
+    main.innerHTML = html;
+    return;
+  }
+  const isDone = srsState.showingBack;
+  const reps = curCard.repetitions || 0;
+  const interval = curCard.interval || 0;
+  const ef = (curCard.ef || 2.5).toFixed(2);
+  html += '<div class="srs-card-wrapper">';
+  html += '<div class="srs-card' + (isDone ? ' flipped' : '') + '">';
+  html += '<div class="srs-card-face srs-card-front">';
+  html += '<div class="srs-card-q">' + R(curCard.front) + '</div>';
+  html += '<div class="srs-card-meta"><span class="srs-badge">EF: ' + ef + '</span><span class="srs-badge">Interval: ' + interval + 'd</span><span class="srs-badge">Reps: ' + reps + '</span></div>';
+  html += '</div>';
+  html += '<div class="srs-card-face srs-card-back" style="display:' + (isDone ? 'block' : 'none') + '">';
+  html += '<div class="srs-card-a">' + R(curCard.back) + '</div>';
+  html += '</div>';
+  html += '</div>';
+  if (!isDone) {
+    html += '<div class="srs-flip-hint">Click card or press Space to flip</div>';
+  }
+  if (isDone) {
+    html += '<div class="srs-rate-bar">';
+    const qualityLabels = ['0 - Again', '1 - Hard', '2 - Good', '3 - Easy', '4 - Perfect', '5 - Easy'];
+    [0,1,2,3,4,5].forEach(q => {
+      html += '<button class="srs-rate-btn srs-q' + q + '" onclick="rateSrsCard(' + q + ')">' + qualityLabels[q] + '</button>';
+    });
+    html += '</div>';
+  } else {
+    html += '<div class="srs-flip-actions"><button class="btn btn-primary" onclick="flipSrsCard()">Show Answer</button></div>';
+  }
+  html += '<div class="srs-nav">';
+  html += '<button class="btn" onclick="prevSrsCard()">&#9664; Prev</button>';
+  html += '<span class="srs-card-counter">' + (srsState.idx % displayCards.length + 1) + ' / ' + displayCards.length + '</span>';
+  html += '<button class="btn" onclick="nextSrsCard()">Next &#9654;</button>';
+  html += '</div>';
+  html += '<div class="srs-actions"><button class="btn btn-primary" onclick="addSrsCardForm()">+ Add Flashcard</button></div>';
+  main.innerHTML = html;
+  setTimeout(() => {
+    const ta = document.getElementById('srs-new-front');
+    if (ta) ta.focus();
+  }, 100);
+}
+
+function renderSRSBlank(main, sec, msg) {
+  let html = '<h2>' + sec.title + '</h2><p class="subtitle">' + (sec.sub || '') + '</p>';
+  html += '<div class="srs-empty">' + msg + '</div>';
+  html += '<div class="srs-actions"><button class="btn btn-primary" onclick="addSrsCardForm()">+ Add Flashcard</button></div>';
+  main.innerHTML = html;
+}
+
+async function fetchSrsCards(filter) {
+  try {
+    const resp = await fetch(API_BASE + '/api/srs/cards?filter=' + filter, { headers: { 'Authorization': 'Bearer ' + (authToken || '') } });
+    const cards = await resp.json();
+    srsState.cards = cards;
+    srsState.idx = 0;
+    return cards;
+  } catch (e) { return []; }
+}
+
+async function fetchSrsStats() {
+  try {
+    const resp = await fetch(API_BASE + '/api/srs/stats', { headers: { 'Authorization': 'Bearer ' + (authToken || '') } });
+    return await resp.json();
+  } catch (e) { return { total: 0, due: 0, learned: 0, new: 0 }; }
+}
+
+function getSrsStatsSync() { return srsState.stats; }
+
+function setSrsFilter(f) { srsState.filter = f; srsState.idx = 0; render(); }
+
+async function addSrsCardForm() {
+  const main = document.getElementById('main');
+  let html = '<h2>Add Flashcard</h2>';
+  html += '<div class="proof-pane-left">';
+  html += '<div class="proof-header">New Flashcard</div>';
+  html += '<label>Front (question/lemma):</label>';
+  html += '<textarea id="srs-new-front" rows="4" placeholder="e.g. AM-GM inequality: For non-negative reals..."></textarea>';
+  html += '<label style="margin-top:10px">Back (answer/proof):</label>';
+  html += '<textarea id="srs-new-back" rows="6" placeholder="AM-GM: (a+b)/2 &gt;= sqrt(ab), equality when a=b"></textarea>';
+  html += '<label style="margin-top:10px">Tags (comma-separated):</label>';
+  html += '<input type="text" id="srs-new-tags" placeholder="algebra, inequality, am-gm">';
+  html += '<label style="margin-top:10px">Category:</label>';
+  html += '<input type="text" id="srs-new-category" placeholder="e.g. Algebra">';
+  html += '<div class="srs-btn-row" style="margin-top:12px">';
+  html += '<button class="btn btn-primary" onclick="saveSrsCard()">Save Card</button>';
+  html += '<button class="btn" onclick="renderSRS(document.getElementById(\'main\'), document.querySelector(\'.nav-item.active\'))">Cancel</button>';
+  html += '</div></div></div>';
+  main.innerHTML = html;
+}
+
+async function saveSrsCard() {
+  const front = document.getElementById('srs-new-front').value.trim();
+  const back = document.getElementById('srs-new-back').value.trim();
+  const tags = (document.getElementById('srs-new-tags').value || '').split(',').map(t => t.trim()).filter(t => t);
+  const category = document.getElementById('srs-new-category').value.trim();
+  if (!front || !back) { alert('Front and back required'); return; }
+  try {
+    await fetch(API_BASE + '/api/srs/cards', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (authToken || '') },
+      body: JSON.stringify({ front, back, tags, category })
+    });
+    srsState.cards = await fetchSrsCards(srsState.filter || 'due');
+    srsState.idx = 0;
+    render();
+  } catch (e) { alert('Save failed: ' + e.message); }
+}
+
+async function rateSrsCard(q) {
+  const cards = srsState.cards.filter(c => c.next_review <= Date.now() || c.repetitions === 0);
+  const card = cards[srsState.idx % cards.length];
+  if (!card) return;
+  try {
+    const result = await fetch(API_BASE + '/api/srs/review', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (authToken || '') },
+      body: JSON.stringify({ cardId: card.id, quality: q })
+    });
+    const data = await result.json();
+    srsState.idx++;
+    render();
+  } catch (e) { alert('Review failed: ' + e.message); }
+}
+
+function flipSrsCard() { srsState.showingBack = !srsState.showingBack; render(); }
+
+function prevSrsCard() { srsState.idx = (srsState.idx - 1 + srsState.cards.length) % srsState.cards.length; srsState.showingBack = false; render(); }
+
+function nextSrsCard() { srsState.idx = (srsState.idx + 1) % srsState.cards.length; srsState.showingBack = false; render(); }
+
+// ===== Boot (after all state declarations) =====
+applyCompact();
+render();
+renderAuthBar();
+ensureShell();
+refreshDay();
+maybeBadges(false);
+syncLoad().then(() => {
+  render();
+  renderAuthBar();
+  (async () => {
+    srsState.cards = await fetchSrsCards('due');
+    srsState.stats = await fetchSrsStats();
+    render();
+  })();
+});
 const CHAT_API = "https://hub.laxmiang.work.gd/omniroute/v1/chat/completions";
 const CHAT_MODELS = [
   ["auto/coding:free", "Free (best)"],
