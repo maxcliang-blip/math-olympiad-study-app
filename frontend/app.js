@@ -1719,7 +1719,8 @@ const CHAT_API = "https://hub.laxmiang.work.gd/omniroute/v1/chat/completions";
 const CHAT_MODELS = [
   ["auto/coding:free", "Free (best)"],
   ["auto/best-free", "Free (chat)"],
-  ["auto/best-reasoning", "Paid (smartest)"]
+  ["auto/best-reasoning", "Paid (smartest)"],
+  ["nvidia/nemotron-3.5-super-120b-a12b", "Nemotron 3.5 Super 120B"]
 ];
 const CHAT_SYSTEM = "You are a patient math tutor helping a student prepare for AMC 10, AMC 12, AIME, and USAJMO (their qualification index is AMC 10 score + 20 x AIME score, cutoff ~340). HARD RULES: NEVER give the final answer to a practice problem directly. Always respond with hints, leading questions, and the next step only — never the full solution and never the final answer. If the student asks for the answer outright, politely decline and offer the next hint instead. The student must reach the answer themselves; your job is to coach. Use LaTeX math with \\( ... \\) for inline and \\[ ... \\] for display math. Keep answers focused and not overly long.";
 let chat = { msgs: [], model: "auto/coding:free" };
