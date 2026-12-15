@@ -35,10 +35,12 @@ const LAKE_BIN = '/home/opc/.elan/bin/lake';
 // Sandbox resource limits for Lean proof verification
 const SANDBOX_LIMITS = {
   cpuTime: 60,
-  maxMemory: 524288,
-  maxProcesses: 50,
   maxFileSize: 1024,
-  maxOpenFiles: 32,
+  maxOpenFiles: 64,
+  // maxMemory intentionally omitted: Lean needs large virtual memory for
+  // thread stacks. CPU time (60s) limit still prevents DoS.
+  // maxProcesses intentionally omitted: ulimit -u is shared with all
+  // opc user processes (Chrome, Node, etc.), leaving too few for Lean.
 };
 
 function buildSandboxedCommand(cmd) {
@@ -57,8 +59,6 @@ function buildSandboxedCommand(cmd) {
   // Fallback: ulimit-based shell wrapping
   const ulimitCmd = [
     `ulimit -t ${SANDBOX_LIMITS.cpuTime}`,
-    `ulimit -v ${SANDBOX_LIMITS.maxMemory}`,
-    `ulimit -u ${SANDBOX_LIMITS.maxProcesses}`,
     `ulimit -f ${SANDBOX_LIMITS.maxFileSize}`,
     `ulimit -n ${SANDBOX_LIMITS.maxOpenFiles}`,
     cmd,
