@@ -14,6 +14,7 @@
   --border: #e5e7f0;
   --radius: 14px;
   --shadow: 0 1px 3px rgba(16,24,40,.06), 0 4px 16px rgba(16,24,40,.08);
+  --shadow-sm: 0 1px 2px rgba(16,24,40,.08);
   --shadow-lg: 0 8px 30px rgba(16,24,40,.12);
   --gold: #f9a825;
   --gold-strong: #f57f17;
@@ -742,6 +743,7 @@ body.compact .chat-msg { margin-bottom: 6px; }
   .lvl { position: static; backdrop-filter: none; }
 }
 @media (max-width: 768px) { .mobile-theme { display: inline-flex; position: fixed; top: 12px; right: 12px; z-index: 300; box-shadow: var(--shadow); } }
+}
 
 
 /* Topbar */
