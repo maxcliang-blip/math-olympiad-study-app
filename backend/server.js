@@ -9,7 +9,7 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { execFile } from 'child_process';
+import { execFile, execSync } from 'child_process';
 import { promisify } from 'util';
 
 const execFileAsync = promisify(execFile);
@@ -266,7 +266,7 @@ const server = http.createServer(async (req, res) => {
             },
           );
           result = stdout;
-        } catch (systemdErr) {
+        } catch {
           // systemd-run failed (likely permissions), fall back to ulimit-only
           const { stdout } = await execFileAsync(
             '/bin/bash',
