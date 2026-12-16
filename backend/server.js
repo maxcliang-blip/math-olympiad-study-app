@@ -218,7 +218,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   // ===== SRS (Spaced Repetition) =====
-  if (req.method === 'GET' && apiPath(req.url) === '/api/srs/cards') {
+  if (req.method === 'GET' && apiPath(req.url.split('?')[0]) === '/api/srs/cards') {
     const token = getAuthToken(req);
     const user = requireAuth(token);
     if (!user) {
