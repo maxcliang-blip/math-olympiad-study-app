@@ -771,8 +771,13 @@ function render() {
   const sec = SECTIONS.find(s => s.id === cur);
   const main = document.getElementById("main");
   if (!sec) {
-    cur = "home";
-    render();
+    console.error('SECTION not found:', cur, 'Available sections:', SECTIONS.map(s => s.id));
+    if (cur !== 'home') {
+      cur = 'home';
+      render();
+      return;
+    }
+    main.innerHTML = '<h2>Error</h2><p>SECTIONS data not loaded properly. Please refresh the page.</p>';
     return;
   }
   if (sec.type === "lesson") renderLesson(main, sec);
